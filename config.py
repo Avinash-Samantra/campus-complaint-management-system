@@ -12,17 +12,25 @@ def _as_bool(value: str | None, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _normalize_db_url(url: str | None) -> str:
+    if not url:
+        return f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'ccms.db')}"
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql://", 1)
+    return url
+
+
 class Config:
     """Base application configuration."""
 
     SECRET_KEY = os.environ.get("SECRET_KEY") or os.urandom(32).hex()
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or (
-        f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'ccms.db')}"
-    )
+    SQLALCHEMY_DATABASE_URI = _normalize_db_url(os.environ.get("DATABASE_URL"))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "connect_args": {"timeout": 15},
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {"connect_args": {"timeout": 15}}
+        if SQLALCHEMY_DATABASE_URI.startswith("sqlite")
+        else {"pool_pre_ping": True}
+    )
 
     # Security & session hardening
     WTF_CSRF_ENABLED = True
@@ -56,6 +64,7 @@ class TestingConfig(Config):
     TESTING = True
     WTF_CSRF_ENABLED = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"timeout": 15}}
     SESSION_COOKIE_SECURE = False
 
 
