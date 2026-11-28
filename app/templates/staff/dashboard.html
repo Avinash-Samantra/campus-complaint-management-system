@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state, priority_badge, status_badge %}
+
+{% block title %}Staff Dashboard | CCMS{% endblock %}
+{% block topbar_title %}Staff Operations Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">Staff Operations Queue</h2>
+    <p class="page-subtitle">
+      {{ current_user.department.name if current_user.department else 'General Operations' }} &middot; Manage complaints assigned to you.
+    </p>
+  </div>
+  <a href="{{ url_for('staff.complaints') }}" class="btn btn-ccms-primary">Open Full Queue</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-label">Active Workload</div>
+      <div class="metric-value">{{ stats.active_workload }}</div>
+      <div class="metric-sub">Complaints awaiting action</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-label">Newly Assigned / Reopened</div>
+      <div class="metric-value text-warning">{{ stats.assigned }}</div>
+      <div class="metric-sub">Ready to start work</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-label">In Progress</div>
+      <div class="metric-value text-primary">{{ stats.in_progress }}</div>
+      <div class="metric-sub">Currently being resolved</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-label">Completed</div>
+      <div class="metric-value text-success">{{ stats.completed }}</div>
+      <div class="metric-sub">Resolved or closed</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ccms-card">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Prioritized Active Complaints</h3>
+        <a href="{{ url_for('staff.complaints', view='completed') }}" class="small fw-medium">View completed history</a>
+      </div>
+      {% if active_complaints %}
+      <div class="table-responsive">
+        <table class="table ccms-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Issue &amp; Location</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in active_complaints %}
+            <tr>
+              <td><span class="code-pill">{{ c.complaint_code }}</span></td>
+              <td>
+                <div class="fw-medium text-dark">{{ c.title }}</div>
+                <div class="small text-muted">{{ c.category }} &middot; {{ c.location }}</div>
+              </td>
+              <td>{{ priority_badge(c.priority) }}</td>
+              <td>{{ status_badge(c.status) }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('staff.complaint_detail', complaint_id=c.id) }}" class="btn btn-ccms-outline btn-sm">Work on Issue</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty_state('check-circle-2', 'No active assigned complaints', 'All complaints assigned to you have been resolved.') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ccms-card h-100">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Assignment Alerts</h3>
+        <a href="{{ url_for('notifications.index') }}" class="small fw-medium">View all</a>
+      </div>
+      {% if recent_notifications %}
+      <div class="list-group list-group-flush">
+        {% for n in recent_notifications %}
+        <div class="list-group-item px-3 py-2 {% if not n.is_read %}bg-light{% endif %}">
+          <div class="small {% if not n.is_read %}fw-semibold text-dark{% else %}text-secondary{% endif %}">{{ n.message }}</div>
+          <div class="d-flex justify-content-between align-items-center mt-1">
+            <span class="text-muted" style="font-size:0.72rem;">{{ n.created_at.strftime('%d %b, %H:%M') }}</span>
+            {% if n.complaint_id %}
+            <a href="{{ url_for('staff.complaint_detail', complaint_id=n.complaint_id) }}" class="small">Open</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('bell', 'No alerts yet', 'New complaint assignments and reopen notices will appear here.') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

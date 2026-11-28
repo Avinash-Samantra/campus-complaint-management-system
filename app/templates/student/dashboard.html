@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state, priority_badge, status_badge %}
+
+{% block title %}Student Dashboard | CCMS{% endblock %}
+{% block topbar_title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">Welcome, {{ current_user.name }}</h2>
+    <p class="page-subtitle">Track your submitted campus complaints and follow resolution progress.</p>
+  </div>
+  <a href="{{ url_for('student.new_complaint') }}" class="btn btn-ccms-primary d-inline-flex align-items-center gap-2">
+    <i data-lucide="plus" style="width:16px;height:16px;"></i>
+    <span>Submit New Complaint</span>
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-label">Total Submitted</div>
+      <div class="metric-value">{{ stats.total }}</div>
+      <div class="metric-sub">All recorded requests</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-label">Pending Review</div>
+      <div class="metric-value text-warning">{{ stats.pending }}</div>
+      <div class="metric-sub">Awaiting review or assignment</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-label">In Progress</div>
+      <div class="metric-value text-primary">{{ stats.in_progress }}</div>
+      <div class="metric-sub">Actively handled by staff</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-label">Resolved</div>
+      <div class="metric-value text-success">{{ stats.resolved }}</div>
+      <div class="metric-sub">Resolved or closed</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ccms-card">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Recent Complaint Activity</h3>
+        <a href="{{ url_for('student.complaints') }}" class="small fw-medium">View all complaints</a>
+      </div>
+      {% if recent_complaints %}
+      <div class="table-responsive">
+        <table class="table ccms-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Complaint</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in recent_complaints %}
+            <tr>
+              <td><a href="{{ url_for('student.complaint_detail', complaint_id=c.id) }}" class="code-pill">{{ c.complaint_code }}</a></td>
+              <td>
+                <a href="{{ url_for('student.complaint_detail', complaint_id=c.id) }}" class="fw-medium text-dark d-block">{{ c.title }}</a>
+                <span class="small text-muted">{{ c.category }} &middot; {{ c.location }}</span>
+              </td>
+              <td>{{ priority_badge(c.priority) }}</td>
+              <td>{{ status_badge(c.status) }}</td>
+              <td class="small text-muted text-nowrap">{{ c.updated_at.strftime('%d %b %Y') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty_state('file-plus', 'No complaints submitted yet', 'Report an issue on campus to begin tracking its resolution.', url_for('student.new_complaint'), 'Submit First Complaint') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ccms-card h-100">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Recent Notifications</h3>
+        <a href="{{ url_for('notifications.index') }}" class="small fw-medium">View all</a>
+      </div>
+      {% if recent_notifications %}
+      <div class="list-group list-group-flush">
+        {% for n in recent_notifications %}
+        <div class="list-group-item px-3 py-2 {% if not n.is_read %}bg-light{% endif %}">
+          <div class="small {% if not n.is_read %}fw-semibold text-dark{% else %}text-secondary{% endif %}">{{ n.message }}</div>
+          <div class="d-flex justify-content-between align-items-center mt-1">
+            <span class="text-muted" style="font-size:0.72rem;">{{ n.created_at.strftime('%d %b, %H:%M') }}</span>
+            {% if n.complaint_id %}
+            <a href="{{ url_for('student.complaint_detail', complaint_id=n.complaint_id) }}" class="small">Open</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('bell', 'All caught up', 'Status updates and staff remarks will appear here.') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

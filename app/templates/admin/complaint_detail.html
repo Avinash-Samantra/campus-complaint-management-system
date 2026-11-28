@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import priority_badge, status_badge %}
+
+{% block title %}{{ complaint.complaint_code }} | Admin Management{% endblock %}
+{% block topbar_title %}Manage Complaint {{ complaint.complaint_code }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="code-pill">{{ complaint.complaint_code }}</span>
+      {{ status_badge(complaint.status) }}
+      {{ priority_badge(complaint.priority) }}
+    </div>
+    <h2 class="page-heading">{{ complaint.title }}</h2>
+    <p class="page-subtitle">Submitted by {{ complaint.student.name }} ({{ complaint.student.email }}) on {{ complaint.created_at.strftime('%d %b %Y, %H:%M UTC') }}</p>
+  </div>
+  <a href="{{ url_for('admin.complaints') }}" class="btn btn-ccms-outline">Back to Complaints</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ccms-card mb-4">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Complaint Details</h3>
+      </div>
+      <div class="ccms-card-body">
+        <div class="row g-3 small mb-3 pb-3 border-bottom">
+          <div class="col-sm-4">
+            <div class="text-muted">Category</div>
+            <div class="fw-medium">{{ complaint.category }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Campus Location</div>
+            <div class="fw-medium">{{ complaint.location }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Department</div>
+            <div class="fw-medium">{{ complaint.department.name if complaint.department else 'Unassigned' }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Current Assignee</div>
+            <div class="fw-medium">{{ complaint.assigned_staff.name if complaint.assigned_staff else 'Not assigned' }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Last Updated</div>
+            <div class="fw-medium">{{ complaint.updated_at.strftime('%d %b %Y, %H:%M UTC') }}</div>
+          </div>
+        </div>
+
+        <h4 class="h6 fw-semibold mb-2">Description</h4>
+        <p class="text-secondary mb-0" style="white-space: pre-line;">{{ complaint.description }}</p>
+
+        {% if complaint.image_filename %}
+        <div class="mt-4 pt-3 border-top">
+          <h4 class="h6 fw-semibold mb-2">Uploaded Evidence</h4>
+          <img src="{{ url_for('complaints.evidence', complaint_id=complaint.id) }}" alt="Complaint evidence" class="evidence-preview">
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="ccms-card mb-4">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Assignment History</h3>
+      </div>
+      <div class="ccms-card-body">
+        {% if complaint.assignments %}
+        <div class="table-responsive">
+          <table class="table ccms-table">
+            <thead>
+              <tr>
+                <th>Assigned Staff</th>
+                <th>Assigned By</th>
+                <th>Assigned At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for a in complaint.assignments %}
+              <tr>
+                <td class="fw-medium">
+                  {{ a.staff.name }}
+                  {% if loop.first %}<span class="badge bg-light text-primary border ms-1">Current</span>{% endif %}
+                </td>
+                <td class="small text-secondary">{{ a.assigner.name if a.assigner else 'System' }}</td>
+                <td class="small text-muted">{{ a.assigned_at.strftime('%d %b %Y, %H:%M UTC') }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="small text-muted">No staff assignments recorded yet.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="ccms-card mb-4">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Complete Status &amp; Audit History</h3>
+      </div>
+      <div class="ccms-card-body">
+        <ul class="timeline">
+          {% for item in complaint.history %}
+          <li class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="fw-semibold small">
+                {% if item.old_status %}{{ item.old_status }} &rarr; {{ item.new_status }}{% else %}{{ item.new_status }}{% endif %}
+              </div>
+              <span class="text-muted" style="font-size:0.75rem;">{{ item.created_at.strftime('%d %b %Y, %H:%M UTC') }}</span>
+            </div>
+            {% if item.remarks %}
+            <div class="small text-secondary mt-1">{{ item.remarks }}</div>
+            {% endif %}
+            <div class="text-muted mt-1" style="font-size:0.74rem;">
+              By {{ item.actor.name if item.actor else 'System' }} ({{ item.actor.role | capitalize if item.actor else 'System' }})
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    {% if complaint.student_feedback %}
+    <div class="ccms-card">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Student Feedback</h3>
+      </div>
+      <div class="ccms-card-body">
+        <div class="fw-bold mb-1">Rating: {{ complaint.student_feedback.rating }} / 5</div>
+        <div class="small text-secondary">{{ complaint.student_feedback.comments or 'No written comments provided.' }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <!-- Status Transition Card -->
+    <div class="ccms-card mb-3">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Workflow Status</h3>
+      </div>
+      <div class="ccms-card-body">
+        {% set admin_transitions = allowed_next | reject('equalto', 'Assigned') | list %}
+        {% if admin_transitions %}
+        <form method="POST" action="{{ url_for('admin.update_status', complaint_id=complaint.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="status" class="form-label">Transition To</label>
+            <select class="form-select" id="status" name="status" required>
+              {% for target in admin_transitions %}
+              <option value="{{ target }}">{{ target }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="status_remarks" class="form-label">Administrative Remarks</label>
+            <textarea class="form-control" id="status_remarks" name="remarks" rows="2" placeholder="Required when rejecting; optional otherwise"></textarea>
+          </div>
+          <button type="submit" class="btn btn-ccms-primary w-100 btn-sm">Update Status</button>
+        </form>
+        {% else %}
+        <div class="small text-muted">
+          {% if complaint.status in ['Closed', 'Rejected'] %}
+            This complaint is in a terminal state ({{ complaint.status }}).
+          {% else %}
+            Assign a staff member below or wait for staff progress updates.
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Staff Assignment / Reassignment Card -->
+    <div class="ccms-card mb-3">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">{% if complaint.current_assignment %}Reassign Staff{% else %}Assign to Staff{% endif %}</h3>
+      </div>
+      <div class="ccms-card-body">
+        {% if complaint.status in ['Under Review', 'Assigned', 'In Progress', 'Reopened'] %}
+        <form method="POST" action="{{ url_for('admin.assign_complaint', complaint_id=complaint.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="assign_department_id" class="form-label">Department</label>
+            <select class="form-select" id="assign_department_id" name="department_id">
+              <option value="">Use staff member's department</option>
+              {% for d in departments %}
+              <option value="{{ d.id }}" {% if complaint.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="staff_id" class="form-label">Staff Member</label>
+            <select class="form-select" id="staff_id" name="staff_id" required>
+              <option value="" disabled selected>Select active staff</option>
+              {% for s in staff_members %}
+              <option value="{{ s.id }}" {% if complaint.assigned_staff and complaint.assigned_staff.id == s.id %}selected{% endif %}>
+                {{ s.name }} ({{ s.department.name if s.department else 'General' }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="assign_remarks" class="form-label">Assignment Remarks</label>
+            <textarea class="form-control" id="assign_remarks" name="remarks" rows="2" placeholder="Instructions or context for staff"></textarea>
+          </div>
+          <button type="submit" class="btn btn-ccms-primary w-100 btn-sm">
+            {% if complaint.current_assignment %}Reassign Complaint{% else %}Assign Complaint{% endif %}
+          </button>
+        </form>
+        {% else %}
+        <div class="small text-muted">
+          Move complaint to <strong>Under Review</strong> before assigning a staff member.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Priority & Department Controls -->
+    <div class="ccms-card">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Triage Settings</h3>
+      </div>
+      <div class="ccms-card-body">
+        <form method="POST" action="{{ url_for('admin.update_priority', complaint_id=complaint.id) }}" class="mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="priority" class="form-label">Priority</label>
+          <div class="input-group input-group-sm">
+            <select class="form-select" id="priority" name="priority">
+              {% for p in priorities %}
+              <option value="{{ p }}" {% if complaint.priority == p %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-ccms-outline">Save</button>
+          </div>
+        </form>
+
+        <form method="POST" action="{{ url_for('admin.update_department', complaint_id=complaint.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="department_id" class="form-label">Department</label>
+          <div class="input-group input-group-sm">
+            <select class="form-select" id="department_id" name="department_id">
+              <option value="">Unassigned</option>
+              {% for d in departments %}
+              <option value="{{ d.id }}" {% if complaint.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-ccms-outline">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

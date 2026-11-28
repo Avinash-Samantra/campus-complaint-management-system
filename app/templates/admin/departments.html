@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state %}
+
+{% block title %}Departments | CCMS{% endblock %}
+{% block topbar_title %}Department Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">Campus Departments</h2>
+    <p class="page-subtitle">Organize service units, inspect department complaints, and associate staff members.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ccms-card">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Configured Departments</h3>
+      </div>
+      {% if dept_stats %}
+      <div class="table-responsive">
+        <table class="table ccms-table">
+          <thead>
+            <tr>
+              <th>Department</th>
+              <th>Staff</th>
+              <th>Total Complaints</th>
+              <th>Open Queue</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in dept_stats %}
+            <tr>
+              <td>
+                <div class="fw-medium text-dark">{{ row.department.name }}</div>
+                <div class="small text-muted">{{ row.department.description or 'No description provided.' }}</div>
+              </td>
+              <td class="small">{{ row.staff_count }}</td>
+              <td class="small">{{ row.complaint_count }}</td>
+              <td class="small">{{ row.open_count }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('admin.department_detail', dept_id=row.department.id) }}" class="btn btn-ccms-outline btn-sm">Manage</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty_state('building-2', 'No departments created yet', 'Use the form on the right to add your first campus department.') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ccms-card">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Create Department</h3>
+      </div>
+      <div class="ccms-card-body">
+        <form method="POST" action="{{ url_for('admin.departments') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="name" class="form-label">Department Name</label>
+            <input type="text" class="form-control" id="name" name="name" placeholder="e.g. Library Facilities" required>
+          </div>
+          <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <textarea class="form-control" id="description" name="description" rows="3" placeholder="Scope of responsibilities"></textarea>
+          </div>
+          <button type="submit" class="btn btn-ccms-primary w-100">Add Department</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

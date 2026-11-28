@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state %}
+
+{% block title %}Analytics &amp; Reports | CCMS{% endblock %}
+{% block topbar_title %}Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">Campus Complaint Analytics Report</h2>
+    <p class="page-subtitle">Generated on {{ generated_at.strftime('%d %b %Y, %H:%M UTC') }}</p>
+  </div>
+  <button type="button" onclick="window.print()" class="btn btn-ccms-primary d-inline-flex align-items-center gap-2 no-print">
+    <i data-lucide="printer" style="width:16px;height:16px;"></i>
+    <span>Print Report</span>
+  </button>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="metric-card">
+      <div class="metric-label">Total Complaints</div>
+      <div class="metric-value">{{ summary.total }}</div>
+      <div class="metric-sub">{{ summary.pending }} pending &middot; {{ summary.rejected }} rejected</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="metric-card">
+      <div class="metric-label">Resolved &amp; Closed</div>
+      <div class="metric-value text-success">{{ summary.resolved }}</div>
+      <div class="metric-sub">Completed lifecycle</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="metric-card">
+      <div class="metric-label">Resolution Rate</div>
+      <div class="metric-value text-primary">{{ summary.resolution_rate }}%</div>
+      <div class="metric-sub">Share of total complaints</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="metric-card">
+      <div class="metric-label">Avg Resolution Time</div>
+      <div class="metric-value">
+        {% if summary.avg_resolution_hours is not none %}
+          {{ summary.avg_resolution_hours }}h
+        {% else %}
+          N/A
+        {% endif %}
+      </div>
+      <div class="metric-sub">Submission to resolution</div>
+    </div>
+  </div>
+</div>
+
+<div class="ccms-card mb-4">
+  <div class="ccms-card-header">
+    <h3 class="ccms-card-title">Monthly Complaint Trends</h3>
+  </div>
+  <div class="ccms-card-body">
+    {% if monthly_chart.labels %}
+    <div style="height:240px;">
+      <canvas id="monthlyTrendChart"></canvas>
+    </div>
+    {% else %}
+    {{ empty_state('bar-chart-2', 'No trend data available', 'Monthly volume trends will appear once complaints are submitted.') }}
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="ccms-card h-100">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Department Performance</h3>
+      </div>
+      {% if dept_stats %}
+      <div class="table-responsive">
+        <table class="table ccms-table">
+          <thead>
+            <tr>
+              <th>Department</th>
+              <th>Total</th>
+              <th>Pending</th>
+              <th>Resolved</th>
+              <th>Avg Resolution</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in dept_stats %}
+            <tr>
+              <td class="fw-medium">{{ d.name }}</td>
+              <td>{{ d.total }}</td>
+              <td>{{ d.pending }}</td>
+              <td>{{ d.resolved }}</td>
+              <td>{{ (d.avg_hours ~ ' hrs') if d.avg_hours is not none else 'N/A' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty_state('building-2', 'No department statistics', 'Create departments to track department performance.') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="ccms-card h-100">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Category Breakdown</h3>
+      </div>
+      {% if category_stats %}
+      <div class="table-responsive">
+        <table class="table ccms-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="text-end">Complaints</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in category_stats %}
+            <tr>
+              <td class="fw-medium">{{ c.name }}</td>
+              <td class="text-end">{{ c.count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ empty_state('pie-chart', 'No category data', 'Category counts will populate once complaints exist.') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if monthly_chart.labels %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const trendData = {{ monthly_chart | tojson }};
+    const ctx = document.getElementById("monthlyTrendChart");
+    if (ctx) {
+      new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: trendData.labels,
+          datasets: [{
+            label: "Complaints Submitted",
+            data: trendData.counts,
+            borderColor: "#172554",
+            backgroundColor: "rgba(59, 130, 246, 0.12)",
+            fill: true,
+            tension: 0.25,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0, color: "#64748b" }, grid: { color: "#e2e8f0" } },
+            x: { ticks: { color: "#64748b" }, grid: { display: false } }
+          }
+        }
+      });
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

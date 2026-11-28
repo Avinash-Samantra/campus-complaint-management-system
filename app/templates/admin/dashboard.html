@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state, priority_badge, status_badge %}
+
+{% block title %}Admin Dashboard | CCMS{% endblock %}
+{% block topbar_title %}Administrator Overview{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">System Overview</h2>
+    <p class="page-subtitle">Real-time complaint volume, department workload, and resolution metrics.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.complaints') }}" class="btn btn-ccms-outline">Manage Complaints</a>
+    <a href="{{ url_for('admin.reports') }}" class="btn btn-ccms-primary">View Reports</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">Total</div>
+      <div class="metric-value">{{ stats.total }}</div>
+      <div class="metric-sub">All complaints</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">Newly Submitted</div>
+      <div class="metric-value text-primary">{{ stats.submitted }}</div>
+      <div class="metric-sub">Awaiting triage</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">Pending</div>
+      <div class="metric-value text-warning">{{ stats.pending }}</div>
+      <div class="metric-sub">Pre-progress queue</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">In Progress</div>
+      <div class="metric-value" style="color:#0284c7;">{{ stats.in_progress }}</div>
+      <div class="metric-sub">Active staff work</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">Resolved</div>
+      <div class="metric-value text-success">{{ stats.resolved }}</div>
+      <div class="metric-sub">Resolved &amp; closed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="metric-card">
+      <div class="metric-label">Rejected</div>
+      <div class="metric-value text-danger">{{ stats.rejected }}</div>
+      <div class="metric-sub">Declined requests</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="ccms-card h-100">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Complaints by Department</h3>
+      </div>
+      <div class="ccms-card-body">
+        <div style="height:260px;">
+          <canvas id="deptChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="ccms-card h-100">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Category Distribution</h3>
+      </div>
+      <div class="ccms-card-body">
+        <div style="height:260px;">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ccms-card">
+  <div class="ccms-card-header">
+    <h3 class="ccms-card-title">Recent Complaint Activity</h3>
+    <a href="{{ url_for('admin.complaints') }}" class="small fw-medium">Open full directory</a>
+  </div>
+  {% if recent_complaints %}
+  <div class="table-responsive">
+    <table class="table ccms-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Title</th>
+          <th>Student</th>
+          <th>Department</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Updated</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in recent_complaints %}
+        <tr>
+          <td><a href="{{ url_for('admin.complaint_detail', complaint_id=c.id) }}" class="code-pill">{{ c.complaint_code }}</a></td>
+          <td>
+            <a href="{{ url_for('admin.complaint_detail', complaint_id=c.id) }}" class="fw-medium text-dark d-block">{{ c.title }}</a>
+            <span class="small text-muted">{{ c.category }}</span>
+          </td>
+          <td class="small text-secondary">{{ c.student.name }}</td>
+          <td class="small text-secondary">{{ c.department.name if c.department else 'Unassigned' }}</td>
+          <td>{{ priority_badge(c.priority) }}</td>
+          <td>{{ status_badge(c.status) }}</td>
+          <td class="small text-muted text-nowrap">{{ c.updated_at.strftime('%d %b %Y, %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty_state('inbox', 'No complaints recorded yet', 'Submitted student complaints will appear here automatically.') }}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const deptData = {{ dept_chart | tojson }};
+    const catData = {{ category_chart | tojson }};
+
+    const deptCtx = document.getElementById("deptChart");
+    if (deptCtx) {
+      new Chart(deptCtx, {
+        type: "bar",
+        data: {
+          labels: deptData.labels,
+          datasets: [{
+            label: "Complaints",
+            data: deptData.counts,
+            backgroundColor: "#172554",
+            borderRadius: 4,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0, color: "#64748b" }, grid: { color: "#e2e8f0" } },
+            x: { ticks: { color: "#64748b" }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    const catCtx = document.getElementById("categoryChart");
+    if (catCtx) {
+      new Chart(catCtx, {
+        type: "doughnut",
+        data: {
+          labels: catData.labels,
+          datasets: [{
+            data: catData.counts,
+            backgroundColor: ["#172554", "#3b82f6", "#0284c7", "#16a34a", "#d97706", "#7c3aed", "#64748b", "#dc2626"],
+            borderWidth: 2,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, color: "#475569", font: { size: 11 } } }
+          }
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

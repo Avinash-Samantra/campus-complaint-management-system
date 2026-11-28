@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state, priority_badge, render_pagination, status_badge %}
+
+{% block title %}Assigned Complaints | CCMS{% endblock %}
+{% block topbar_title %}Assigned Complaint Queue{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">Assigned Complaints</h2>
+    <p class="page-subtitle">View active assignments and completed work assigned to your account.</p>
+  </div>
+</div>
+
+<div class="ccms-card mb-4">
+  <div class="ccms-card-body">
+    <form method="GET" action="{{ url_for('staff.complaints') }}" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label for="q" class="form-label">Search</label>
+        <input type="text" class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Code, title, or location">
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <label for="view" class="form-label">Queue View</label>
+        <select class="form-select" id="view" name="view">
+          <option value="active" {% if filters.view == 'active' %}selected{% endif %}>Active Assignments</option>
+          <option value="completed" {% if filters.view == 'completed' %}selected{% endif %}>Completed (Resolved / Closed)</option>
+          <option value="all" {% if filters.view == 'all' %}selected{% endif %}>All Assigned</option>
+        </select>
+      </div>
+      <div class="col-sm-6 col-md-2">
+        <label for="priority" class="form-label">Priority</label>
+        <select class="form-select" id="priority" name="priority">
+          <option value="">All</option>
+          {% for p in priorities %}
+          <option value="{{ p }}" {% if filters.priority == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-ccms-primary w-100">Apply Filters</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="ccms-card">
+  {% if pagination.items %}
+  <div class="table-responsive">
+    <table class="table ccms-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Complaint</th>
+          <th>Student</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Updated</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in pagination.items %}
+        <tr>
+          <td><span class="code-pill">{{ c.complaint_code }}</span></td>
+          <td>
+            <div class="fw-medium text-dark">{{ c.title }}</div>
+            <div class="small text-muted">{{ c.category }} &middot; {{ c.location }}</div>
+          </td>
+          <td class="small text-secondary">{{ c.student.name }}</td>
+          <td>{{ priority_badge(c.priority) }}</td>
+          <td>{{ status_badge(c.status) }}</td>
+          <td class="small text-muted text-nowrap">{{ c.updated_at.strftime('%d %b %Y') }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('staff.complaint_detail', complaint_id=c.id) }}" class="btn btn-ccms-outline btn-sm">Open</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(pagination, 'staff.complaints', q=filters.q, view=filters.view, priority=filters.priority) }}
+  {% else %}
+  {{ empty_state('inbox', 'No complaints match your criteria', 'Try switching queue views or clearing your search filters.') }}
+  {% endif %}
+</div>
+{% endblock %}

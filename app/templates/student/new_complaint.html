@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Complaint | CCMS{% endblock %}
+{% block topbar_title %}Submit New Complaint{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">Submit a Complaint</h2>
+    <p class="page-subtitle">Provide clear details and location so the campus administration can route your request promptly.</p>
+  </div>
+  <a href="{{ url_for('student.complaints') }}" class="btn btn-ccms-outline">Back to My Complaints</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="ccms-card">
+      <div class="ccms-card-body p-4">
+        <form method="POST" action="{{ url_for('student.new_complaint') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="title" class="form-label">Complaint Title</label>
+            <input type="text" class="form-control" id="title" name="title" value="{{ form_data.get('title', '') }}" maxlength="200" placeholder="Brief summary of the issue" required>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label for="category" class="form-label">Category</label>
+              <select class="form-select" id="category" name="category" required>
+                <option value="" disabled {% if not form_data.get('category') %}selected{% endif %}>Select category</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="priority" class="form-label">Priority</label>
+              <select class="form-select" id="priority" name="priority" required>
+                {% for pri in priorities %}
+                <option value="{{ pri }}" {% if form_data.get('priority', 'Medium') == pri %}selected{% endif %}>{{ pri }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="location" class="form-label">Campus Location</label>
+              <input type="text" class="form-control" id="location" name="location" value="{{ form_data.get('location', '') }}" maxlength="200" placeholder="e.g. Block B, Room 204" required>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="description" class="form-label">Detailed Description</label>
+            <textarea class="form-control" id="description" name="description" rows="5" placeholder="Describe what happened, when it started, and any safety or operational impact." required>{{ form_data.get('description', '') }}</textarea>
+          </div>
+
+          <div class="mb-4">
+            <label for="evidence" class="form-label">Supporting Photo (Optional)</label>
+            <input type="file" class="form-control" id="evidence" name="evidence" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            <div class="form-text">Accepted formats: JPG, JPEG, PNG. Maximum file size: 2 MB.</div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('student.dashboard') }}" class="btn btn-ccms-outline">Cancel</a>
+            <button type="submit" class="btn btn-ccms-primary">Submit Complaint</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

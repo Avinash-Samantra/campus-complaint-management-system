@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}File Too Large | CCMS{% endblock %}
+{% block content %}
+<div class="ccms-card p-5 text-center mx-auto" style="max-width:520px;">
+  <div class="fw-bold text-warning mb-2" style="font-size:2rem;">413</div>
+  <h2 class="h5 fw-bold mb-2">Uploaded File Too Large</h2>
+  <p class="small text-muted mb-4">Evidence image uploads are restricted to a maximum size of 2 MB.</p>
+  <a href="javascript:history.back()" class="btn btn-ccms-primary btn-sm">Go Back</a>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import priority_badge, status_badge %}
+
+{% block title %}{{ complaint.complaint_code }} | Staff View{% endblock %}
+{% block topbar_title %}Assigned Complaint Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="code-pill">{{ complaint.complaint_code }}</span>
+      {{ status_badge(complaint.status) }}
+      {{ priority_badge(complaint.priority) }}
+    </div>
+    <h2 class="page-heading">{{ complaint.title }}</h2>
+    <p class="page-subtitle">Reported by {{ complaint.student.name }} ({{ complaint.student.email }})</p>
+  </div>
+  <a href="{{ url_for('staff.complaints') }}" class="btn btn-ccms-outline">Back to Queue</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="ccms-card mb-4">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Issue Details</h3>
+      </div>
+      <div class="ccms-card-body">
+        <div class="row g-3 small mb-3 pb-3 border-bottom">
+          <div class="col-sm-4">
+            <div class="text-muted">Category</div>
+            <div class="fw-medium">{{ complaint.category }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Location</div>
+            <div class="fw-medium">{{ complaint.location }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Department</div>
+            <div class="fw-medium">{{ complaint.department.name if complaint.department else 'General' }}</div>
+          </div>
+        </div>
+
+        <h4 class="h6 fw-semibold mb-2">Student Description</h4>
+        <p class="text-secondary mb-0" style="white-space: pre-line;">{{ complaint.description }}</p>
+
+        {% if complaint.image_filename %}
+        <div class="mt-4 pt-3 border-top">
+          <h4 class="h6 fw-semibold mb-2">Submitted Evidence</h4>
+          <img src="{{ url_for('complaints.evidence', complaint_id=complaint.id) }}" alt="Complaint evidence" class="evidence-preview">
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="ccms-card">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Workflow History</h3>
+      </div>
+      <div class="ccms-card-body">
+        <ul class="timeline">
+          {% for item in complaint.history %}
+          <li class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="fw-semibold small">
+                {% if item.old_status %}{{ item.old_status }} &rarr; {{ item.new_status }}{% else %}{{ item.new_status }}{% endif %}
+              </div>
+              <span class="text-muted" style="font-size:0.75rem;">{{ item.created_at.strftime('%d %b %Y, %H:%M UTC') }}</span>
+            </div>
+            {% if item.remarks %}
+            <div class="small text-secondary mt-1">{{ item.remarks }}</div>
+            {% endif %}
+            <div class="text-muted mt-1" style="font-size:0.74rem;">
+              By {{ item.actor.name if item.actor else 'System' }} ({{ item.actor.role | capitalize if item.actor else 'System' }})
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ccms-card">
+      <div class="ccms-card-header">
+        <h3 class="ccms-card-title">Update Progress</h3>
+      </div>
+      <div class="ccms-card-body">
+        {% if allowed_next %}
+        <form method="POST" action="{{ url_for('staff.update_status', complaint_id=complaint.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="status" class="form-label">Next Status</label>
+            <select class="form-select" id="status" name="status" required>
+              {% for target in allowed_next %}
+              <option value="{{ target }}">{{ target }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="remarks" class="form-label">Progress / Resolution Remarks</label>
+            <textarea class="form-control" id="remarks" name="remarks" rows="4" placeholder="Document inspection findings, repair steps taken, or resolution summary" required></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-ccms-primary w-100">Save Status Update</button>
+        </form>
+        {% else %}
+        <div class="small text-secondary">
+          No further staff workflow actions are available while this complaint is in <strong>{{ complaint.status }}</strong> status.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Access Denied | CCMS{% endblock %}
+{% block content %}
+<div class="ccms-card p-5 text-center mx-auto" style="max-width:520px;">
+  <div class="fw-bold text-danger mb-2" style="font-size:2rem;">403</div>
+  <h2 class="h5 fw-bold mb-2">Access Restricted</h2>
+  <p class="small text-muted mb-4">You do not have permission to view or perform this action.</p>
+  <a href="{{ url_for('index') }}" class="btn btn-ccms-primary btn-sm">Return to Dashboard</a>
+</div>
+{% endblock %}
+{% block guest_content %}
+<div class="auth-wrapper">
+  <div class="auth-card text-center">
+    <div class="fw-bold text-danger mb-2" style="font-size:2rem;">403</div>
+    <h2 class="h5 fw-bold mb-2">Access Restricted</h2>
+    <p class="small text-muted mb-4">You do not have permission to view this resource.</p>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-ccms-primary btn-sm">Back to Sign In</a>
+  </div>
+</div>
+{% endblock %}

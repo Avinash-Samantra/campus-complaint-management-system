@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Edit User | CCMS{% endblock %}
+{% block topbar_title %}Edit User Account{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">Edit User: {{ user.name }}</h2>
+    <p class="page-subtitle">Role: {{ user.role | capitalize }}</p>
+  </div>
+  <a href="{{ url_for('admin.users') }}" class="btn btn-ccms-outline">Back to Users</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="ccms-card">
+      <div class="ccms-card-body p-4">
+        <form method="POST" action="{{ url_for('admin.edit_user', user_id=user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="name" class="form-label">Full Name</label>
+            <input type="text" class="form-control" id="name" name="name" value="{{ user.name }}" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="email" class="form-label">Email Address</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
+          </div>
+
+          {% if user.role == 'staff' %}
+          <div class="mb-3">
+            <label for="department_id" class="form-label">Assigned Department</label>
+            <select class="form-select" id="department_id" name="department_id">
+              <option value="">Unassigned</option>
+              {% for d in departments %}
+              <option value="{{ d.id }}" {% if user.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <div class="mb-4">
+            <label for="is_active" class="form-label">Account Status</label>
+            <select class="form-select" id="is_active" name="is_active">
+              <option value="1" {% if user.is_active %}selected{% endif %}>Active</option>
+              <option value="0" {% if not user.is_active %}selected{% endif %}>Deactivated</option>
+            </select>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('admin.users') }}" class="btn btn-ccms-outline">Cancel</a>
+            <button type="submit" class="btn btn-ccms-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state, priority_badge, render_pagination, status_badge %}
+
+{% block title %}My Complaints | CCMS{% endblock %}
+{% block topbar_title %}My Complaints{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">My Complaints</h2>
+    <p class="page-subtitle">Search, filter, and monitor every complaint you have submitted.</p>
+  </div>
+  <a href="{{ url_for('student.new_complaint') }}" class="btn btn-ccms-primary d-inline-flex align-items-center gap-2">
+    <i data-lucide="plus" style="width:16px;height:16px;"></i>
+    <span>New Complaint</span>
+  </a>
+</div>
+
+<div class="ccms-card mb-4">
+  <div class="ccms-card-body">
+    <form method="GET" action="{{ url_for('student.complaints') }}" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label for="q" class="form-label">Search</label>
+        <input type="text" class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Code, title, or location">
+      </div>
+      <div class="col-sm-4 col-md-2">
+        <label for="status" class="form-label">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">All Statuses</option>
+          {% for s in statuses %}
+          <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-4 col-md-3">
+        <label for="category" class="form-label">Category</label>
+        <select class="form-select" id="category" name="category">
+          <option value="">All Categories</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-4 col-md-2">
+        <label for="priority" class="form-label">Priority</label>
+        <select class="form-select" id="priority" name="priority">
+          <option value="">All</option>
+          {% for p in priorities %}
+          <option value="{{ p }}" {% if filters.priority == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1 d-flex gap-1">
+        <button type="submit" class="btn btn-ccms-primary w-100">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="ccms-card">
+  {% if pagination.items %}
+  <div class="table-responsive">
+    <table class="table ccms-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Title &amp; Location</th>
+          <th>Category</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Submitted</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in pagination.items %}
+        <tr>
+          <td><span class="code-pill">{{ c.complaint_code }}</span></td>
+          <td>
+            <div class="fw-medium text-dark">{{ c.title }}</div>
+            <div class="small text-muted">{{ c.location }}</div>
+          </td>
+          <td class="small text-secondary">{{ c.category }}</td>
+          <td>{{ priority_badge(c.priority) }}</td>
+          <td>{{ status_badge(c.status) }}</td>
+          <td class="small text-muted text-nowrap">{{ c.created_at.strftime('%d %b %Y') }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('student.complaint_detail', complaint_id=c.id) }}" class="btn btn-ccms-outline btn-sm">Details</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(pagination, 'student.complaints', q=filters.q, status=filters.status, category=filters.category, priority=filters.priority) }}
+  {% else %}
+  {{ empty_state('search', 'No matching complaints found', 'Try adjusting your search filters or submit a new complaint.', url_for('student.new_complaint'), 'Submit Complaint') }}
+  {% endif %}
+</div>
+{% endblock %}

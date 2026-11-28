@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state, priority_badge, render_pagination, status_badge %}
+
+{% block title %}Manage Complaints | CCMS{% endblock %}
+{% block topbar_title %}Complaint Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">All Campus Complaints</h2>
+    <p class="page-subtitle">Review, triage, assign, and track every complaint across departments.</p>
+  </div>
+</div>
+
+<div class="ccms-card mb-4">
+  <div class="ccms-card-body">
+    <form method="GET" action="{{ url_for('admin.complaints') }}" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label for="q" class="form-label">Search</label>
+        <input type="text" class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Code, title, or student">
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="status" class="form-label">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">All</option>
+          {% for s in statuses %}
+          <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="category" class="form-label">Category</label>
+        <select class="form-select" id="category" name="category">
+          <option value="">All</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="priority" class="form-label">Priority</label>
+        <select class="form-select" id="priority" name="priority">
+          <option value="">All</option>
+          {% for p in priorities %}
+          <option value="{{ p }}" {% if filters.priority == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="department_id" class="form-label">Department</label>
+        <select class="form-select" id="department_id" name="department_id">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+          <option value="{{ d.id }}" {% if filters.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="date_from" class="form-label">From Date</label>
+        <input type="date" class="form-control" id="date_from" name="date_from" value="{{ filters.date_from }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="date_to" class="form-label">To Date</label>
+        <input type="date" class="form-control" id="date_to" name="date_to" value="{{ filters.date_to }}">
+      </div>
+      <div class="col-md-8 d-flex justify-content-end gap-2">
+        <a href="{{ url_for('admin.complaints') }}" class="btn btn-ccms-outline">Reset</a>
+        <button type="submit" class="btn btn-ccms-primary">Apply Filters</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="ccms-card">
+  {% if pagination.items %}
+  <div class="table-responsive">
+    <table class="table ccms-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Complaint</th>
+          <th>Student</th>
+          <th>Department / Staff</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in pagination.items %}
+        <tr>
+          <td><span class="code-pill">{{ c.complaint_code }}</span></td>
+          <td>
+            <div class="fw-medium text-dark">{{ c.title }}</div>
+            <div class="small text-muted">{{ c.category }} &middot; {{ c.location }}</div>
+          </td>
+          <td class="small">
+            <div class="text-dark">{{ c.student.name }}</div>
+            <div class="text-muted">{{ c.student.email }}</div>
+          </td>
+          <td class="small">
+            <div>{{ c.department.name if c.department else 'Unassigned' }}</div>
+            <div class="text-muted">{{ c.assigned_staff.name if c.assigned_staff else 'No staff assigned' }}</div>
+          </td>
+          <td>{{ priority_badge(c.priority) }}</td>
+          <td>{{ status_badge(c.status) }}</td>
+          <td class="small text-muted text-nowrap">{{ c.created_at.strftime('%d %b %Y') }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('admin.complaint_detail', complaint_id=c.id) }}" class="btn btn-ccms-outline btn-sm">Manage</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(pagination, 'admin.complaints', q=filters.q, status=filters.status, category=filters.category, priority=filters.priority, department_id=filters.department_id, date_from=filters.date_from, date_to=filters.date_to) }}
+  {% else %}
+  {{ empty_state('search', 'No complaints found', 'No records matched the selected search or filter criteria.') }}
+  {% endif %}
+</div>
+{% endblock %}

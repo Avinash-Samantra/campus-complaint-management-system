@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "components/_macros.html" import empty_state, render_pagination %}
+
+{% block title %}User Management | CCMS{% endblock %}
+{% block topbar_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-heading">Users &amp; Staff Accounts</h2>
+    <p class="page-subtitle">Manage registered students, create staff accounts, and control account status.</p>
+  </div>
+  <a href="{{ url_for('admin.create_staff') }}" class="btn btn-ccms-primary d-inline-flex align-items-center gap-2">
+    <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+    <span>Create Staff Account</span>
+  </a>
+</div>
+
+<div class="ccms-card mb-4">
+  <div class="ccms-card-body">
+    <form method="GET" action="{{ url_for('admin.users') }}" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label for="q" class="form-label">Search</label>
+        <input type="text" class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Name or email">
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="role" class="form-label">Role</label>
+        <select class="form-select" id="role" name="role">
+          <option value="">All Roles</option>
+          <option value="student" {% if filters.role == 'student' %}selected{% endif %}>Student</option>
+          <option value="staff" {% if filters.role == 'staff' %}selected{% endif %}>Staff</option>
+          <option value="admin" {% if filters.role == 'admin' %}selected{% endif %}>Admin</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="active" class="form-label">Status</label>
+        <select class="form-select" id="active" name="active">
+          <option value="">All</option>
+          <option value="active" {% if filters.active == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if filters.active == 'inactive' %}selected{% endif %}>Deactivated</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="department_id" class="form-label">Department</label>
+        <select class="form-select" id="department_id" name="department_id">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+          <option value="{{ d.id }}" {% if filters.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-ccms-primary w-100">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="ccms-card">
+  {% if pagination.items %}
+  <div class="table-responsive">
+    <table class="table ccms-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Department</th>
+          <th>Account State</th>
+          <th>Joined</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in pagination.items %}
+        <tr>
+          <td class="fw-medium text-dark">{{ u.name }}</td>
+          <td class="small text-secondary">{{ u.email }}</td>
+          <td><span class="badge bg-light text-dark border text-capitalize">{{ u.role }}</span></td>
+          <td class="small text-secondary">{{ u.department.name if u.department else '—' }}</td>
+          <td>
+            {% if u.is_active %}
+              <span class="ccms-badge status-resolved">Active</span>
+            {% else %}
+              <span class="ccms-badge status-rejected">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('admin.edit_user', user_id=u.id) }}" class="btn btn-ccms-outline btn-sm">Edit</a>
+            {% if u.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}" class="d-inline" data-confirm="{% if u.is_active %}Deactivate account for {{ u.name }}?{% else %}Activate account for {{ u.name }}?{% endif %}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(pagination, 'admin.users', q=filters.q, role=filters.role, active=filters.active, department_id=filters.department_id) }}
+  {% else %}
+  {{ empty_state('users', 'No users found', 'Adjust your search or filter selections.') }}
+  {% endif %}
+</div>
+{% endblock %}
