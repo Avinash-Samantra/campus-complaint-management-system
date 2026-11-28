@@ -16,7 +16,9 @@ def _normalize_db_url(url: str | None) -> str:
     if not url:
         return f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'ccms.db')}"
     if url.startswith("postgres://"):
-        return url.replace("postgres://", "postgresql://", 1)
+        return url.replace("postgres://", "postgresql+psycopg://", 1)
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+psycopg://", 1)
     return url
 
 
