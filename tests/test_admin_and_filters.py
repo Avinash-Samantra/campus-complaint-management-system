@@ -70,6 +70,24 @@ def test_admin_user_and_department_management(client, app, seeded_users):
     db.session.refresh(staff_user)
     assert staff_user.is_active is False
 
+    # Active user cannot be deleted before deactivation
+    student1 = seeded_users["student1"]
+    del_active = client.post(
+        f"/admin/users/{student1.id}/delete",
+        data={"csrf_token": token},
+    )
+    assert del_active.status_code == 400
+    assert db.session.get(User, student1.id) is not None
+
+    # Deactivated non-admin user can be deleted
+    del_inactive = client.post(
+        f"/admin/users/{staff_user.id}/delete",
+        data={"csrf_token": token},
+        follow_redirects=True,
+    )
+    assert del_inactive.status_code == 200
+    assert db.session.get(User, staff_user.id) is None
+
 
 def test_admin_http_triage_rejection_and_search_filters(client, app, seeded_users):
     # Student submits two complaints

@@ -1,3 +1,4 @@
+import os
 from collections import defaultdict
 from datetime import datetime, time
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
@@ -520,6 +521,46 @@ def toggle_user_active(user_id: int):
     db.session.commit()
     state_label = "activated" if user.is_active else "deactivated"
     flash(f"Account for {user.name} has been {state_label}.", "success")
+    return redirect(url_for("admin.users"))
+
+
+@admin_bp.route("/users/<int:user_id>/delete", methods=["POST"])
+@login_required
+@role_required("admin")
+def delete_user(user_id: int):
+    user = db.session.get(User, user_id)
+    if not user:
+        abort(404)
+    if user.id == current_user.id:
+        flash("You cannot delete your own administrator account.", "danger")
+        return _render_users_page(400)
+    if user.role == "admin":
+        flash("Administrator accounts cannot be deleted.", "danger")
+        return _render_users_page(400)
+    if user.is_active:
+        flash("Deactivate the user account before deleting it.", "warning")
+        return _render_users_page(400)
+
+    evidence_files = [
+        c.image_filename for c in user.submitted_complaints if c.image_filename
+    ]
+    user_name = user.name
+    user_email = user.email
+
+    db.session.delete(user)
+    db.session.commit()
+
+    upload_folder = current_app.config.get("UPLOAD_FOLDER")
+    if upload_folder:
+        for filename in evidence_files:
+            file_path = os.path.join(upload_folder, filename)
+            if os.path.isfile(file_path):
+                try:
+                    os.remove(file_path)
+                except OSError:
+                    pass
+
+    flash(f"User '{user_name}' ({user_email}) has been permanently deleted.", "success")
     return redirect(url_for("admin.users"))
 
 

@@ -91,10 +91,16 @@
             {% if u.id != current_user.id %}
             <form method="POST" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}" class="d-inline" data-confirm="{% if u.is_active %}Deactivate account for {{ u.name }}?{% else %}Activate account for {{ u.name }}?{% endif %}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+              <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
                 {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
               </button>
             </form>
+            {% if not u.is_active and u.role != 'admin' %}
+            <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.id) }}" class="d-inline" data-confirm="Permanently delete {{ u.name }} ({{ u.email }})? Any complaints or assignments tied to this account will also be deleted.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+            {% endif %}
             {% endif %}
           </td>
         </tr>
